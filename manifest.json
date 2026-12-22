@@ -1,7 +1,7 @@
 {
   "name": "Coco Finanzas",
   "short_name": "Coco Finanzas",
-  "description": "Mi app para controlar gastos, ingresos y tarjeta de crédito.",
+  "description": "Mi app para controlar gastos, ingresos y tarjetas de crédito.",
   "lang": "es-MX",
   "start_url": "./",
   "scope": "./",

@@ -1,61 +1,32 @@
-// =====================================================
-//  Service worker de Coco Finanzas
-//  Guarda una copia de la app en el dispositivo para que abra sin internet.
-//  Estrategia: si hay internet, trae la versión más nueva (y la guarda);
-//  si no hay, usa la copia guardada.
-// =====================================================
-const CACHE = 'coco-finanzas-v4';
-const ARCHIVOS = [
-  './', './index.html', './styles.css', './app.js', './manifest.json',
-  './logo.png', './voz.mp3', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
-];
+const CACHE = 'coco-finanzas-v5';
+const ARCHIVOS = ['./', './index.html', './styles.css?v=5', './calculos.js?v=5', './app.js?v=5', './manifest.json',
+  './logo.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
-// Al instalarse: guarda los archivos de la app
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(ARCHIVOS.map(a => c.add(a).catch(() => {})))));
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.map((a) => new Request(a, { cache: 'reload' })))));
   self.skipWaiting();
 });
-
-// Al activarse: borra copias viejas
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
-  self.clients.claim();
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then((ks) => Promise.all(ks.filter((k) => k.startsWith('coco-finanzas-') && k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
-
-// Busca un archivo en la copia guardada.
-// Si lo que se pide es la página (abrir la app), siempre hay respaldo: index.html
-async function desdeCopia(request) {
+async function desdeCopia(req) {
   const c = await caches.open(CACHE);
-  const r = await c.match(request, { ignoreSearch: true });
-  if (r) return r;
-  if (request.mode === 'navigate') {
-    return (await c.match('./index.html')) || (await c.match('./'));
-  }
-  return undefined;
+  return (await c.match(req)) || (req.mode === 'navigate' ? c.match('./index.html') : undefined);
 }
-
-// Cada vez que la app pide un archivo
-self.addEventListener('fetch', e => {
+self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return;
-
+  if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return;
   e.respondWith((async () => {
     try {
-      // intentamos traer la versión nueva, pero sin esperar más de 3 segundos
-      const r = await Promise.race([
-        fetch(req),
-        new Promise((_, rechazar) => setTimeout(() => rechazar(new Error('lento')), 3000)),
-      ]);
-      if (r && r.ok) {
-        const copia = r.clone();
-        caches.open(CACHE).then(c => c.put(req, copia));
-        return r;
-      }
-      return (await desdeCopia(req)) || r;
+      const r = await Promise.race([fetch(req), new Promise((_, no) => setTimeout(() => no(new Error('lento')), 3000))]);
+      if (!r.ok) return (await desdeCopia(req)) || r;
+      const copia = r.clone();
+      e.waitUntil(caches.open(CACHE).then((c) => c.put(req, copia)));
+      return r;
     } catch {
-      // sin internet (o muy lento): usamos la copia guardada
-      const r = await desdeCopia(req);
-      return r || new Response('Sin conexión', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      return (await desdeCopia(req)) || new Response('Sin conexión', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     }
   })());
 });
