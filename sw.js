@@ -1,5 +1,5 @@
-const CACHE = 'coco-finanzas-v5';
-const ARCHIVOS = ['./', './index.html', './styles.css?v=5', './calculos.js?v=5', './app.js?v=5', './manifest.json',
+const CACHE = 'coco-finanzas-v6';
+const ARCHIVOS = ['./', './index.html', './styles.css?v=6', './calculos.js?v=6', './app.js?v=6', './manifest.json',
   './logo.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

@@ -7,6 +7,10 @@ const CATEGORIAS_GASTO = {
 const CATEGORIAS_INGRESO = ['Trabajo', 'Familia', 'Ventas', 'Préstamos', 'Otro'];
 const METODOS = { efectivo: 'Efectivo', debito: 'Débito' };
 const COLORES = ['morado', 'azul', 'naranja', 'verde', 'rosa', 'negro'];
+const BANCOS = {
+  Nu: 'morado', BBVA: 'azul', Santander: 'rosa', Banorte: 'naranja', Banamex: 'azul', HSBC: 'negro', Scotiabank: 'rosa',
+  'Mercado Pago': 'azul', Hey: 'negro', 'Banco Azteca': 'verde', BanCoppel: 'azul', Klar: 'negro', Stori: 'verde', 'American Express': 'azul', Liverpool: 'rosa', Otro: 'azul',
+};
 const COLOR_BARRA = { disponible: '#a3e635', actual: '#3b82f6', meses: '#f98a2b' };
 const CLAVE_CERO = 'coco-finanzas-antes-de-cero';
 const PESTANAS = { inicio: 0, tarjetas: 1, prestamos: 3, reportes: 4 };
@@ -55,6 +59,7 @@ const activas = () => datos.tarjetas.filter((t) => !t.archivada);
 const colorT = (t) => (COLORES.includes(t.color) ? t.color : 'azul');
 const prestamoDe = (id) => datos.prestamos.find((p) => String(p.id) === String(id));
 const prestamos = () => datos.prestamos.filter((p) => p.direccion !== 'medeben').map((p) => estadoPrestamo(datos, p, hoy()));
+const bancoDe = (t) => t.banco || Object.keys(BANCOS).find((b) => b.toLowerCase() === t.nombre.toLowerCase()) || '';
 const nombreMetodo = (id) => METODOS[id] || tarjetaDe(id)?.nombre || 'Otro método';
 const ordenar = (l) => [...l].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
 
@@ -234,10 +239,10 @@ function vistaTarjetas() {
   const guardadas = archivadas.length ? `<section class="panel"><h2>Tarjetas archivadas</h2><ul class="lista">${archivadas.map((t) => `<li class="fila"><span class="mini-tarjeta ${colorT(t)}"></span><span class="info"><b>${esc(t.nombre)}</b></span><button class="link" data-accion="recuperar" data-id="${esc(t.id)}">Recuperar</button></li>`).join('')}</ul></section>` : '';
   if (!lista.length) return `<section class="panel invita"><img src="logo.png" alt="" width="257" height="233"><h2>Agrega tu primera tarjeta</h2><p>Dime su día de corte y de pago, y yo llevo la cuenta de cuánto y cuándo pagar.</p><button class="btn" data-accion="nueva-tarjeta">Agregar tarjeta</button></section>${guardadas}`;
   elegida = Math.min(elegida, lista.length - 1);
-  return `<div class="panel-top" style="margin:0"><h2>Mis tarjetas</h2><button class="btn-sec chico" data-accion="nueva-tarjeta">${ico('mas')}Agregar</button></div>
+  return `<div class="panel-top" style="margin:0"><h2>Mis tarjetas</h2><button class="btn-sec chico" data-accion="nueva-tarjeta">${ico('mas')}Nueva tarjeta</button></div>
     <div class="carrusel ${lista.length > 1 ? 'varias' : ''}" id="carrusel">${lista.map((t, i) => {
       const e = estadoTarjeta(datos, t, hoy());
-      return `<button class="credito ${colorT(t)} ${i === elegida ? 'activa' : ''}" data-accion="elegir" data-i="${i}"><span class="arriba"><span>${esc(t.nombre)}</span><i class="chip-sim"></i></span>
+      return `<button class="credito ${colorT(t)} ${i === elegida ? 'activa' : ''}" data-accion="elegir" data-i="${i}"><span class="arriba"><span>${esc(t.nombre)}${bancoDe(t) && bancoDe(t) !== t.nombre && bancoDe(t) !== 'Otro' ? `<small>${esc(bancoDe(t))}</small>` : ''}</span><i class="chip-sim"></i></span>
         <span><small>${e.deuda < -.005 ? 'Saldo a favor' : 'Debes en total'}</small><span class="deuda num">${dinero(Math.abs(e.deuda))}</span></span>
         <span class="abajo"><span><small>Corte</small><b>día ${t.corte}</b></span><span><small>Pago</small><b>día ${t.pago}</b></span>${t.limite ? `<span><small>Disponible</small><b class="num">${dinero(e.disponible)}</b></span>` : ''}</span></button>`;
     }).join('')}</div>
@@ -444,7 +449,7 @@ function formMovimiento(pre = {}, original = null) {
       const deudas = !original && e.tipo === 'gasto' && e.categoria === 'Préstamos' ? prestamos().filter((x) => x.proximo) : [];
       if (deudas.length) h += `<fieldset><legend>¿Es de alguno de tus préstamos?</legend><div class="chips">${deudas.map((x) => `<button type="button" class="btn-sec chico" data-accion="pagar-prestamo" data-id="${esc(x.p.id)}">${esc(x.p.nombre)}</button>`).join('')}</div></fieldset>`;
       if (e.tipo === 'gasto') h += `<fieldset><legend>¿Con qué pagaste?</legend><div class="chips">${chips('metodo', [...basicos, ...conTarjeta.map((t) => [t.id, t.nombre])], e.metodo, puntoT)}</div></fieldset>
-        ${!METODOS[e.metodo] ? `<label class="campo">¿A meses?<select name="meses">${[...new Set([1, 3, 6, 9, 12, 18, 24, e.meses])].sort((a, b) => a - b).map((n) => `<option value="${n}" ${n === e.meses ? 'selected' : ''}>${n === 1 ? 'No, en un solo pago' : `${n} meses`}</option>`).join('')}</select><small id="mensualidad"></small></label>` : ''}`;
+        ${!METODOS[e.metodo] ? `<label class="campo">¿A meses?<select name="meses">${[...new Set([1, 3, 6, 9, 12, 18, 24, e.meses])].sort((a, b) => a - b).map((n) => `<option value="${n}" ${n === e.meses ? 'selected' : ''}>${n === 1 ? 'No, en un solo pago' : `${n} meses`}</option>`).join('')}</select><small id="mensualidad"></small></label><p class="nota" id="efecto" style="margin:0"></p>` : ''}`;
     }
     f.querySelector('#variable').innerHTML = h;
     mensualidad();
@@ -452,6 +457,14 @@ function formMovimiento(pre = {}, original = null) {
   const mensualidad = () => {
     f.elements.monto.style.width = `${Math.max(4, f.elements.monto.value.length) + .7}ch`;
     const s = f.querySelector('#mensualidad'); const m = leerMonto(f.elements.monto.value);
+    const nota = f.querySelector('#efecto');
+    if (nota) {
+      const t = tarjetaDe(e.metodo);
+      const est = estadoTarjeta({ ...datos, movimientos: datos.movimientos.filter((x) => x !== original), planes: datos.planes.filter((x) => !original?.planId || x.id !== original.planId) }, t, hoy());
+      const debes = est.deuda + (m > 0 ? m : 0); const queda = t.limite - Math.max(debes, 0);
+      nota.classList.toggle('alerta', t.limite > 0 && queda < -.005);
+      nota.textContent = `${m > 0 ? `Se suma a ${t.nombre}: vas a deber` : `En ${t.nombre} debes`} ${dinero(debes)}.${!t.limite ? '' : queda < -.005 ? ` Te pasas de tu límite por ${dinero(-queda)}.` : ` Te ${m > 0 ? 'quedarían' : 'quedan'} ${dinero(queda)} disponibles.`}`;
+    }
     if (s) s.textContent = e.meses > 1 && m > 0 ? `${e.meses} mensualidades de ${dinero(m / e.meses)}` : '';
   };
   f.oninput = (ev) => { if (ev.target.name === 'monto') mensualidad(); };
@@ -493,31 +506,36 @@ function guardarMovimiento(f, e, original) {
   else if (e.tipo === 'pagoTarjeta') {
     const ahora = estadoTarjeta(datos, t, h);
     if (antes.pendiente > 0 && ahora.estado === 'pagado') { confeti(); toast(`¡Pagaste tu corte de ${t.nombre}!`); } else toast(`Pago guardado. Tu saldo es ${dinero(ahora.saldoActual)}`);
-  } else toast(e.tipo === 'gasto' ? 'Gasto guardado' : 'Ingreso guardado');
+  } else toast(e.tipo === 'ingreso' ? 'Ingreso guardado' : t ? `Gasto guardado. Debes ${dinero(estadoTarjeta(datos, t, h).deuda)} en ${t.nombre}` : 'Gasto guardado');
 }
 
 function formTarjeta(t) {
   const nueva = !t;
   const alta = deTexto(t?.alta || aTexto(hoy()));
   const inicial = (parte) => datos.movimientos.find((m) => m.tipo === 'saldoInicial' && m.tarjeta === t?.id && m.parte === parte);
-  const color = t ? colorT(t) : COLORES.find((c) => !datos.tarjetas.some((x) => x.color === c)) || 'azul';
+  const color = t ? colorT(t) : 'azul';
+  const banco = t ? bancoDe(t) || 'Otro' : '';
+  let colorTocado = !nueva;
   const dia = (n, texto, v) => `<label class="campo">${texto}<input name="${n}" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="Del 1 al 31" value="${v ?? ''}"></label>`;
   const f = abrir(`<form novalidate><h2>${nueva ? 'Nueva tarjeta' : `Editar ${esc(t.nombre)}`}</h2>
-    <label class="campo">Nombre<input name="nombre" maxlength="24" autocomplete="off" placeholder="Ej. Nu, BBVA, Hey" value="${esc(t?.nombre)}"></label>
+    <label class="campo">¿De qué banco es?<select name="banco"><option value="">Elige el banco</option>${Object.keys(BANCOS).map((b) => `<option ${b === banco ? 'selected' : ''}>${b}</option>`).join('')}</select></label>
+    <label class="campo" id="campo-nombre"><span>Nombre para reconocerla (opcional)</span><input name="nombre" maxlength="24" autocomplete="off" placeholder="Ej. La de viajes" value="${t && t.nombre !== banco ? esc(t.nombre) : ''}"></label>
     <div class="dos">${dia('corte', 'Día de corte', t?.corte)}${dia('pago', 'Día límite de pago', t?.pago)}</div><p class="nota" id="ciclo" style="margin:0"></p>
-    ${campoMonto('limite', 'Límite de crédito (opcional)', t?.limite ? t.limite.toFixed(2) : '')}
+    ${campoMonto('limite', 'Límite de la tarjeta', t?.limite ? t.limite.toFixed(2) : '')}
     <fieldset><legend>Color</legend><div class="chips muestras">${COLORES.map((c) => `<label class="chip"><input type="radio" name="color" value="${c}" aria-label="${c}" ${c === color ? 'checked' : ''}><span class="${c}"></span></label>`).join('')}</div></fieldset>
     <fieldset style="display:grid;gap:12px"><legend>${nueva ? 'Si ya debes algo, ponlo aquí. Las compras a meses se agregan después.' : `Lo que debías al agregarla (${fechaCorta(alta)}), sin compras a meses`}</legend>
       ${campoMonto('saldoCorte', '<span id="et-corte">Pendiente del último corte</span>', inicial('corte')?.monto.toFixed(2) || '')}${campoMonto('saldoPeriodo', '<span id="et-periodo">Gastado después de ese corte</span>', inicial('periodo')?.monto.toFixed(2) || '')}</fieldset>
-    <p class="error" role="alert"></p><div class="botones">${nueva ? '<button type="button" class="btn-sec" data-accion="cerrar">Cancelar</button>' : `<button type="button" class="btn-sec peligro" data-accion="quitar-tarjeta" data-id="${esc(t.id)}">Quitar</button>`}<button class="btn">Guardar</button></div></form>`, () => {
-    const nombre = f.elements.nombre.value.trim();
+    <p class="nota" id="queda" style="margin:0" hidden></p><p class="error" role="alert"></p><div class="botones">${nueva ? '<button type="button" class="btn-sec" data-accion="cerrar">Cancelar</button>' : `<button type="button" class="btn-sec peligro" data-accion="quitar-tarjeta" data-id="${esc(t.id)}">Quitar</button>`}<button class="btn">Guardar</button></div></form>`, () => {
+    const elegido = f.elements.banco.value;
+    if (!elegido) return falla(f, 'Elige de qué banco es.', 'banco');
+    const nombre = f.elements.nombre.value.trim() || (elegido === 'Otro' ? '' : elegido);
     const [corte, pago] = ['corte', 'pago'].map((n) => Number(f.elements[n].value));
-    if (!nombre) return falla(f, 'Ponle nombre a la tarjeta.', 'nombre');
+    if (!nombre) return falla(f, 'Escribe el nombre del banco o de la tarjeta.', 'nombre');
     for (const [n, v] of [['corte', corte], ['pago', pago]]) if (!Number.isInteger(v) || v < 1 || v > 31) return falla(f, `El día de ${n} va del 1 al 31.`, n);
     const montos = {};
     for (const n of ['limite', 'saldoCorte', 'saldoPeriodo']) { montos[n] = f.elements[n].value.trim() ? leerMonto(f.elements[n].value) : 0; if (Number.isNaN(montos[n])) return falla(f, 'Revisa este monto.', n); }
     const previos = { corte: inicial('corte'), periodo: inicial('periodo') };
-    const x = { ...t, id: t?.id || `t${Date.now()}`, nombre, corte, pago, limite: montos.limite, color: valor(f, 'color'), alta: aTexto(alta) };
+    const x = { ...t, id: t?.id || `t${Date.now()}`, banco: elegido, nombre, corte, pago, limite: montos.limite, color: valor(f, 'color'), alta: aTexto(alta) };
     datos.tarjetas = nueva ? [...datos.tarjetas, x] : datos.tarjetas.map((y) => (y.id === x.id ? x : y));
     datos.movimientos = datos.movimientos.filter((m) => !(m.tipo === 'saldoInicial' && m.tarjeta === x.id));
     [['corte', montos.saldoCorte, aTexto(ultimoCorte(x, alta).corte), 'Del corte ya cerrado'], ['periodo', montos.saldoPeriodo, x.alta, 'Gastado después del corte']].forEach(([parte, monto, fecha, nota], i) => {
@@ -534,7 +552,23 @@ function formTarjeta(t) {
     $('et-corte').textContent = a ? `Se paga antes del ${fechaCorta(a.limitePago)} (corte del ${fechaCorta(a.corte)})` : 'Pendiente del último corte';
     $('et-periodo').textContent = a ? `Se paga antes del ${fechaCorta(a.proxPago)} (corte del ${fechaCorta(a.proxCorte)})` : 'Gastado después de ese corte';
   };
-  f.oninput = ciclo; ciclo();
+  const otrosCargos = t ? estadoTarjeta(datos, t, hoy()).deuda - (inicial('corte')?.monto || 0) - (inicial('periodo')?.monto || 0) : 0;
+  const revisar = () => {
+    ciclo();
+    f.querySelector('#campo-nombre span').textContent = f.elements.banco.value === 'Otro' ? '¿Cómo se llama el banco o la tarjeta?' : 'Nombre para reconocerla (opcional)';
+    const [lim, a, b] = ['limite', 'saldoCorte', 'saldoPeriodo'].map((n) => leerMonto(f.elements[n].value) || 0);
+    const queda = lim - Math.max(otrosCargos + a + b, 0);
+    $('queda').hidden = !lim;
+    $('queda').classList.toggle('alerta', queda < -.005);
+    $('queda').textContent = queda < -.005 ? `Debes ${dinero(-queda)} más que tu límite.` : `Te quedan ${dinero(queda)} disponibles.`;
+  };
+  f.oninput = revisar;
+  f.onchange = (ev) => {
+    if (ev.target.name === 'color') colorTocado = true;
+    if (ev.target.name === 'banco' && !colorTocado) f.querySelector(`[name=color][value=${BANCOS[ev.target.value] || 'azul'}]`).checked = true;
+    revisar();
+  };
+  revisar();
 }
 function formPlan(t) {
   const f = abrir(`<form novalidate><h2>Compra a meses que ya tenías</h2><p class="nota" style="margin:0">Las nuevas se agregan solas al anotar un gasto con ${esc(t.nombre)} a meses.</p>

@@ -121,6 +121,8 @@ main.entra > * { animation: aparecer .42s var(--ease-out) backwards; animation-d
 .fechas div:nth-child(2) { text-align: center; } .fechas div:nth-child(3) { text-align: right; }
 .fechas b { display: block; font-size: .95rem; }
 .nota { margin-top: 14px; padding: 11px 13px; border-radius: 14px; background: #eef4ff; color: #23407f; font-size: .88rem; }
+.nota.alerta { background: #fee2e2; color: #991b1b; }
+.credito .arriba small { display: block; font-weight: 400; }
 .botones { display: flex; gap: 10px; margin-top: 16px; }
 .btn, .btn-sec { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; padding: 10px 16px; border-radius: 15px; font-weight: 650; transition: transform .14s var(--ease-out), background .15s ease; }
 .btn { background: var(--acento); color: #fff; }
