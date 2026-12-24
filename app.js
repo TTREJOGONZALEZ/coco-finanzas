@@ -13,10 +13,14 @@ const BANCOS = {
 };
 const COLOR_BARRA = { disponible: '#a3e635', actual: '#3b82f6', meses: '#f98a2b' };
 const CLAVE_CERO = 'coco-finanzas-antes-de-cero';
-const PESTANAS = { inicio: 0, tarjetas: 1, prestamos: 3, reportes: 4 };
+const PESTANAS = { inicio: 0, tarjetas: 1, prestamos: 3, ahorro: 4 };
+const BLOQUE = 70;
 const CLASES = { banco: 'Banco', app: 'App o tienda', persona: 'Persona' };
 const FILTROS = { todos: 'Todos', gasto: 'Gastos', ingreso: 'Ingresos', pagoTarjeta: 'Pagos de tarjeta', prestamos: 'Préstamos' };
 const ICONOS = {
+  ahorro: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><path d="m14 14 6.5 6.5M20.5 14 14 20.5"/>',
+  sonido: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+  mudo: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>',
   persona: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
   banco: '<path d="M3 21h18M4 10h16M12 3 3.5 8h17zM6 10v8M10 10v8M14 10v8M18 10v8"/>',
   app: '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18h2"/>',
@@ -66,6 +70,8 @@ const ordenar = (l) => [...l].sort((a, b) => b.fecha.localeCompare(a.fecha) || b
 let vista = 'inicio';
 let elegida = 0;
 const abiertos = new Set();
+const vistos = new Set();
+let sugerencia = 0;
 let consejo = 0;
 let mesReporte = mesHoy();
 let filtro = 'todos';
@@ -188,6 +194,8 @@ function consejos(mes, estados) {
     else if (x.proximo && x.proximo.fecha - hoy() <= 5 * DIA_MS) c.push(`El ${fechaCorta(x.proximo.fecha)} toca pagar ${x.p.nombre}: ${x.proximo.estimado ? 'unos ' : ''}${dinero(x.proximo.monto)}.`);
   }
   for (const e of estados) if (casiCero(e.pendiente) && e.proximo > 0) c.push(`Para el corte del ${fechaCorta(e.proxCorte)} de ${e.t.nombre} llevas ${dinero(e.proximo)}. Se paga antes del ${fechaCorta(e.proxPago)}.`);
+  const idea = recomendarAhorro(datos, hoy());
+  if (idea && idea.nivel !== 'descansa' && !estadoAhorro(datos, hoy()).deHoy) c.push(`Para tu ahorro de hoy te recomiendo el cuadrito ${idea.opciones[0]}.`);
   if (mes.ganado && mes.gastado > mes.ganado) c.push(`Este mes gastaste ${dinero(mes.gastado - mes.ganado)} más de lo que entró. ¡A frenarle tantito!`);
   if (mes.gastado) { const [cat, monto] = porCategoria(mes.gastos)[0]; c.push(`Donde más gastas este mes es en ${cat}: ${Math.round(monto / mes.gastado * 100)}% de tus gastos.`); }
   for (const e of estados) c.push(`Lo que compres hoy con ${e.t.nombre} lo pagas hasta el ${fechaCorta(pagoSiComproHoy(e.t))}.`);
@@ -202,6 +210,7 @@ function vistaInicio() {
   const estados = activas().map((t) => estadoTarjeta(datos, t, hoy()));
   const lista = consejos(mes, estados);
   const queda = mes.ganado - mes.gastado;
+  const apartado = datos.ahorro.filter((x) => x.fecha.startsWith(mesHoy())).reduce((s, x) => s + x.n, 0);
   const pagos = [
     ...estados.map((e) => {
       const cobro = cobroDe(e);
@@ -214,10 +223,10 @@ function vistaInicio() {
     <button class="coco-fila" data-accion="consejo" aria-label="Otro consejo del coco"><img src="logo.png" alt="" width="257" height="233"><span class="burbuja" id="consejo">${esc(lista[consejo % lista.length])}</span></button>
     <section class="hero ${queda < 0 ? 'negativo' : ''}"><small>Te queda de ${nombreMes(mesHoy()).split(' ')[0].toLowerCase()}</small><strong class="num" data-cuenta="${queda}">${dinero(queda)}</strong>
       <div class="par"><div><span><i class="punto" style="background:var(--acento)"></i>Ingresos</span><strong class="num">${dinero(mes.ganado)}</strong></div>
-      <div><span><i class="punto" style="background:var(--gasto)"></i>Gastos</span><strong class="num">${dinero(mes.gastado)}</strong></div></div></section>
+      <div><span><i class="punto" style="background:var(--gasto)"></i>Gastos</span><strong class="num">${dinero(mes.gastado)}</strong></div></div>${apartado ? `<button class="apartado" data-ir="ahorro">${ico('ahorro')}Este mes apartaste ${dinero(apartado)} en tu ahorro</button>` : ''}</section>
     <section class="panel"><div class="panel-top"><h2>Próximos pagos</h2><button class="link" data-accion="${estados.length ? 'ver-tarjetas' : 'nueva-tarjeta'}">${estados.length ? 'Ver tarjetas' : 'Agregar'}</button></div>
       ${pagos.length ? `<ul class="lista">${pagos.map((x) => x.html).join('')}</ul>` : '<p class="vacio">Pon el día de corte y de pago de cada tarjeta para llevar el control aquí.</p>'}</section>
-    <section class="panel"><h2>¿En qué se va mi dinero?</h2>${dona(mes)}</section>
+    <section class="panel"><div class="panel-top"><h2>¿En qué se va mi dinero?</h2><button class="link" data-ir="reportes">Ver reportes</button></div>${dona(mes)}</section>
     <section class="panel"><div class="panel-top"><h2>Últimos movimientos</h2><button class="link" data-ir="historial">Ver todos</button></div>
       ${recientes.length ? listaPorDia(recientes) : '<p class="vacio">Aquí aparecerá lo que vayas anotando.</p>'}</section>`;
 }
@@ -331,7 +340,149 @@ function vistaHistorial() {
     <div class="chips filtros">${chips('filtro', Object.entries(FILTROS), filtro)}</div><section class="panel" id="resultados">${resultadosHistorial()}</section>`;
 }
 
-const VISTAS = { inicio: vistaInicio, tarjetas: vistaTarjetas, prestamos: vistaPrestamos, reportes: vistaReportes, historial: vistaHistorial };
+const cuadroDe = (n) => document.querySelector(`.cuadro[data-n="${n}"]`);
+const TACHE = '<svg class="tache" viewBox="0 0 40 40" aria-hidden="true"><path pathLength="1" d="M7 8c8 7 15 15 26 25"/><path pathLength="1" d="M33 6C25 15 17 22 7 34"/></svg>';
+function razonAhorro(r) {
+  const { pago } = r;
+  const cuando = pago && (pago.dias < 0 ? `ya venció tu pago de ${pago.nombre}` : pago.dias === 0 ? `hoy vence ${pago.nombre}` : pago.dias === 1 ? `mañana vence ${pago.nombre}` : `en ${pago.dias} días pagas ${pago.nombre}`);
+  const conPago = pago && `${mayuscula(cuando)}: ${dinero(pago.monto)}.`;
+  const guardado = r.falta && r.total ? ` Si te hace falta para pagar, en tu ahorro llevas ${dinero(r.total)}.` : '';
+  if (r.nivel === 'descansa') return `${conPago || 'Andas corto de dinero.'} Ya tachaste los cuadritos chicos y el menor que queda es el ${r.opciones[0]}. Hoy puedes descansar.${guardado}`;
+  if (r.nivel === 'sinIngresos') return `${conPago ? `${conPago} ` : ''}No has anotado ingresos en los últimos 30 días, así que te sugiero algo ligero. Anótalos y te recomiendo mejor.`;
+  if (r.nivel === 'sinDinero') return `Has gastado casi todo lo que entró en los últimos 30 días${pago ? ` y ${cuando}` : ''}. Hoy algo chiquito para no perder el ritmo.${guardado}`;
+  if (r.nivel === 'pagos') return `${conPago} Primero aparta para eso y hoy ahorra algo chiquito.${guardado}`;
+  if (r.nivel === 'urge') return `${conPago} Según lo que has anotado te alcanza, pero mejor ve ligero.`;
+  if (r.nivel === 'ligero') return `Según lo que has anotado, tienes unos ${dinero(r.dinero)}. ${conPago ? `${conPago} ` : ''}Con este vas tranquilo.`;
+  return `¡Vas muy bien! Según lo que has anotado, tienes unos ${dinero(r.dinero)}.${conPago ? ` ${conPago} Ya lo tomé en cuenta.` : ' Aprovecha para tachar uno grande.'}`;
+}
+function panelSugerencia(a) {
+  const r = recomendarAhorro(datos, hoy());
+  if (!r) return `<section class="panel sugerencia"><img src="logo.png" alt="" width="257" height="233"><div><h2>¡Completaste los 365!</h2><p>Juntaste ${dinero(a.total)}. ¡Qué orgullo, Coco!</p></div></section>`;
+  const n = r.opciones[sugerencia % r.opciones.length];
+  const titulo = a.deHoy ? `Hoy ya ahorraste ${dinero(a.deHoy)}` : r.nivel === 'descansa' ? 'Hoy puedes descansar' : `Hoy te recomiendo el <b>${n}</b>`;
+  return `<section class="panel sugerencia" id="sugerencia"><img src="logo.png" alt="" width="257" height="233"><div><h2>${titulo}</h2><p>${a.deHoy ? 'Vuelve mañana por otro cuadrito. Si quieres, puedes adelantar.' : esc(razonAhorro(r))}</p></div>
+    <div class="botones">${r.opciones.length > 1 ? '<button class="btn-sec" data-accion="otra-sugerencia">Ver otro</button>' : ''}<button class="${a.deHoy || r.nivel === 'descansa' ? 'btn-sec' : 'btn'}" data-accion="cuadro" data-n="${n}">${a.deHoy ? 'Adelantar' : 'Elegir'} el ${n}</button></div></section>`;
+}
+function vistaAhorro() {
+  const a = estadoAhorro(datos, hoy()); const sonido = datos.config.sonido !== false;
+  const bloques = Array.from({ length: Math.ceil(CUADROS / BLOQUE) }, (_, i) => ({ i, de: i * BLOQUE + 1, a: Math.min((i + 1) * BLOQUE, CUADROS) }));
+  return `<section class="hero ahorro" style="padding-top:18px"><small>Llevas ahorrado</small><strong class="num" data-cuenta="${a.total}">${dinero(a.total)}</strong>
+      <div class="pista"><i style="width:${a.total / META_AHORRO * 100}%"></i></div><div class="pie"><small>${a.cuantos} de ${CUADROS} cuadritos</small><small>Meta: ${dinero(META_AHORRO)}</small></div>
+      ${a.racha > 1 ? `<small class="racha">Llevas ${a.racha} días seguidos ahorrando</small>` : ''}</section>
+    ${panelSugerencia(a)}
+    <div class="panel-top" style="margin:0"><h2>Elige un cuadrito</h2><button class="btn-sec chico" data-accion="sonido" aria-pressed="${sonido}">${ico(sonido ? 'sonido' : 'mudo')}${sonido ? 'Con sonido' : 'Sin sonido'}</button></div>
+    <div class="saltos">${bloques.map((b) => `<button class="btn-sec chico" data-accion="salto" data-i="${b.i}">${b.de} a ${b.a}</button>`).join('')}</div>
+    ${bloques.map((b) => {
+      const nums = Array.from({ length: b.a - b.de + 1 }, (_, i) => b.de + i);
+      return `<section class="panel bloque ${vistos.has(b.i) ? 'listo' : ''}" data-i="${b.i}" aria-label="Cuadritos del ${b.de} al ${b.a}"><div class="pie"><b>${b.de} a ${b.a}</b><small>${nums.filter((n) => a.hechos.has(n)).length} de ${nums.length}</small></div>
+        <div class="cuadros">${nums.map((n, i) => `<button class="cuadro num ${a.hechos.has(n) ? 'hecho' : ''}" style="--i:${i}" data-accion="cuadro" data-n="${n}" aria-label="Cuadrito ${n}${a.hechos.has(n) ? ', ya ahorrado' : ''}">${n}${a.hechos.has(n) ? TACHE : ''}</button>`).join('')}</div></section>`;
+    }).join('')}`;
+}
+let miron;
+function mirarBloques() {
+  miron?.disconnect();
+  miron = new IntersectionObserver((lista) => lista.forEach((x) => {
+    if (!x.isIntersecting) return;
+    vistos.add(Number(x.target.dataset.i)); x.target.classList.add('visto'); miron.unobserve(x.target);
+  }), { rootMargin: '0px 0px -70px 0px' });
+  document.querySelectorAll('.bloque:not(.listo)').forEach((x) => miron.observe(x));
+}
+
+let audio;
+function prepararAudio() {
+  if (datos.config.sonido === false) return;
+  try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume().catch(() => {}); } catch { audio = null; }
+}
+const suena = () => audio && audio.state === 'running' && datos.config.sonido !== false;
+function sonarRayon() {
+  if (!suena()) return;
+  [[0, 2100, 3400], [.27, 3200, 1900]].forEach(([espera, f0, f1]) => {
+    const t = audio.currentTime + espera; const dura = .2; const largo = Math.floor(audio.sampleRate * dura);
+    const b = audio.createBuffer(1, largo, audio.sampleRate); const d = b.getChannelData(0);
+    let grano = 1;
+    for (let i = 0; i < largo; i++) { if (i % 90 === 0) grano = .35 + Math.random() * .65; d[i] = (Math.random() * 2 - 1) * grano; }
+    const s = audio.createBufferSource(); const f = audio.createBiquadFilter(); const g = audio.createGain();
+    s.buffer = b; f.type = 'bandpass'; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(f0, t); f.frequency.linearRampToValueAtTime(f1, t + dura);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.5, t + .025); g.gain.setValueAtTime(.5, t + dura * .7); g.gain.linearRampToValueAtTime(.0001, t + dura);
+    s.connect(f).connect(g).connect(audio.destination); s.start(t);
+  });
+}
+function sonarNotas(notas, tipo = 'triangle', paso = .09) {
+  if (!suena()) return;
+  notas.forEach((hz, i) => {
+    const t = audio.currentTime + i * paso; const o = audio.createOscillator(); const g = audio.createGain();
+    o.type = tipo; o.frequency.value = hz;
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.16, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + .32);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .34);
+  });
+}
+
+let relojCoco;
+function cocoSale(clase, titulo, texto, boton = '', dura = 4500) {
+  const c = $('coco-sale');
+  c.className = 'coco-sale';
+  c.firstElementChild.innerHTML = `<b>${esc(titulo)}</b><span>${esc(texto)}</span>${boton}`;
+  void c.offsetWidth;
+  c.classList.add('ver', clase);
+  clearTimeout(relojCoco); relojCoco = setTimeout(guardarCoco, dura);
+}
+function guardarCoco() { clearTimeout(relojCoco); $('coco-sale').classList.remove('ver'); }
+$('coco-sale').addEventListener('click', guardarCoco);
+
+function festejar(n) {
+  const a = estadoAhorro(datos, hoy());
+  const hitos = { 1: '¡Tu primer cuadrito!', 7: '¡7 cuadritos!', 30: '¡30 cuadritos!', 50: '¡50 cuadritos!', 100: '¡100 cuadritos!', 183: '¡Pasaste la mitad!', 300: '¡300 cuadritos!', 365: '¡Completaste el reto!' };
+  const frases = ['¡Eso, Coco!', '¡Bien hecho!', '¡Qué pro!', '¡Así se hace!', '¡Uno más!'];
+  cocoSale('fiesta', hitos[a.cuantos] || frases[a.cuantos % frases.length], `Guardaste ${dinero(n)}. Ya llevas ${dinero(a.total)}.`, '', 2900);
+  confeti(); sonarNotas(hitos[a.cuantos] ? [523, 659, 784, 1047] : [523, 659, 784]);
+}
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+async function llevarA(x) {
+  const r = x.getBoundingClientRect();
+  if (r.top > 90 && r.bottom < innerHeight - 120) return;
+  x.scrollIntoView({ block: 'center', behavior: quieto.matches ? 'auto' : 'smooth' });
+  let antes = null;
+  for (let i = 0; i < 25; i++) { await espera(70); const y = x.getBoundingClientRect().top; if (y === antes) return; antes = y; }
+}
+function quitarCuadro(n) { datos.ahorro = datos.ahorro.filter((x) => x.n !== n); guardar(); pintar(); }
+async function tachar(n) {
+  if (datos.ahorro.some((x) => x.n === n)) return;
+  const nuevo = { n, fecha: aTexto(hoy()) };
+  datos.ahorro.push(nuevo);
+  if (!guardar()) { datos.ahorro.pop(); return; }
+  sugerencia = 0; vistos.add(Math.floor((n - 1) / BLOQUE));
+  cerrar(); pintar();
+  const c = cuadroDe(n);
+  c.classList.add('por-marcar');
+  await espera(quieto.matches ? 0 : 260);
+  await llevarA(c);
+  if (!c.isConnected || !datos.ahorro.includes(nuevo)) return;
+  c.classList.replace('por-marcar', 'marcando');
+  sonarRayon();
+  await espera(620);
+  if (!datos.ahorro.includes(nuevo)) return;
+  festejar(n);
+  toast(`Cuadrito ${n} tachado`, () => { guardarCoco(); quitarCuadro(n); });
+}
+function hojaCuadro(n) {
+  const r = recomendarAhorro(datos, hoy()); const hoyLleva = estadoAhorro(datos, hoy()).deHoy;
+  const corto = !['sinIngresos', 'descansa'].includes(r.nivel) && n > Math.max(r.disponible, 5);
+  abrir(`<form novalidate class="elegido"><h2>Elegiste el cuadrito ${n}</h2><div class="cuadro-grande num">${n}</div>
+    <div><p>Hoy te toca ahorrar</p><strong class="num">${dinero(n)}</strong></div>
+    ${corto ? `<p class="nota alerta" style="margin:0">Es más de lo que te queda libre después de tus gastos y pagos. Te conviene el ${r.opciones[0]}.</p>` : hoyLleva ? `<p class="nota" style="margin:0">Hoy ya ahorraste ${dinero(hoyLleva)}. Este sería un adelanto.</p>` : ''}
+    <div class="botones"><button type="button" class="btn-sec" data-accion="cerrar">Elegir otro</button><button class="btn">Ya lo guardé</button></div></form>`, () => { prepararAudio(); tachar(n); });
+}
+let negativas = 0;
+function cocoNiega(n) {
+  const dia = fechaCorta(deTexto(datos.ahorro.find((x) => x.n === n).fecha));
+  const frases = [['¡Ese ya no se puede!', `Ya elegiste el ${n} el ${dia}. Busca uno sin tache.`], ['¡Epa, ese ya está tachado!', `Guardaste ${dinero(n)} el ${dia}. Elige otro.`], ['¡No hagas trampa, Coco!', `El ${n} ya lo ahorraste el ${dia}.`]];
+  const [titulo, texto] = frases[negativas++ % frases.length];
+  prepararAudio(); sonarNotas([220, 175], 'sine', .14);
+  cocoSale('niega', titulo, texto, `<button data-accion="quitar-cuadro" data-n="${n}">Lo marqué por error</button>`);
+}
+
+const VISTAS = { inicio: vistaInicio, tarjetas: vistaTarjetas, prestamos: vistaPrestamos, ahorro: vistaAhorro, reportes: vistaReportes, historial: vistaHistorial };
 function pintar(entra = false) {
   const hora = new Date().getHours();
   $('saludo').textContent = `${hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches'}, Coco`;
@@ -345,6 +496,7 @@ function pintar(entra = false) {
   indicador.hidden = PESTANAS[vista] === undefined;
   if (!indicador.hidden) indicador.style.transform = `translateX(${PESTANAS[vista] * 100}%)`;
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#dona circle').forEach((x) => { x.style.strokeDasharray = `${x.dataset.largo} 400`; })));
+  if (vista === 'ahorro') mirarBloques();
   const n = c.querySelector('[data-cuenta]');
   if (n) contar(n, Number(n.dataset.cuenta), entra);
   const car = $('carrusel');
@@ -362,9 +514,9 @@ function pintar(entra = false) {
     }, { passive: true });
   }
 }
-let ultimaCuenta = 0;
+const cuentas = {};
 function contar(n, fin, entra) {
-  const inicio = ultimaCuenta; ultimaCuenta = fin;
+  const inicio = cuentas[vista] || 0; cuentas[vista] = fin;
   if (quieto.matches || (inicio === fin && !entra)) return;
   const t0 = performance.now();
   (function paso(t) {
@@ -382,7 +534,7 @@ function elegirTarjeta(i) {
   d.innerHTML = detalleTarjeta(activas()[i]);
   d.classList.remove('cambia'); void d.offsetWidth; d.classList.add('cambia');
 }
-function irA(v) { vista = v; if (v === 'reportes') mesReporte = mesHoy(); limite = 80; pintar(true); scrollTo(0, 0); }
+function irA(v) { vista = v; vistos.clear(); sugerencia = 0; guardarCoco(); if (v === 'reportes') mesReporte = mesHoy(); limite = 80; pintar(true); scrollTo(0, 0); }
 
 function chips(nombre, opciones, valor, contenido = (v, t) => esc(t)) {
   return opciones.map(([v, t]) => `<label class="chip"><input type="radio" name="${nombre}" value="${esc(v)}" ${String(v) === String(valor) ? 'checked' : ''}><span>${contenido(v, t)}</span></label>`).join('');
@@ -673,7 +825,7 @@ function hojaRespaldo() {
   abrir(`<form novalidate><h2>Ajustes y respaldo</h2><p>Tus datos viven solo en este teléfono. Descarga un respaldo de vez en cuando y guárdalo en iCloud o Drive.</p>
     <p class="nota" style="margin:0">${u ? `Último respaldo: ${fechaCorta(deTexto(u))}` : 'Todavía no has hecho ningún respaldo.'}</p><button type="button" class="btn" data-accion="respaldar">Descargar respaldo</button>
     <button type="button" class="btn-sec" data-accion="restaurar">Restaurar un respaldo</button><input type="file" id="archivo" accept="application/json,.json" hidden>
-    <div class="zona-cero"><p><small>Borra movimientos, tarjetas y préstamos para comenzar de nuevo.</small></p><button type="button" class="btn-sec peligro" data-accion="cero">Empezar de cero</button></div></form>`, () => {});
+    <div class="zona-cero"><p><small>Borra movimientos, tarjetas, préstamos y ahorro para comenzar de nuevo.</small></p><button type="button" class="btn-sec peligro" data-accion="cero">Empezar de cero</button></div></form>`, () => {});
   $('archivo').onchange = async (ev) => {
     const archivo = ev.target.files[0]; ev.target.value = '';
     if (!archivo) return;
@@ -725,6 +877,15 @@ const ACCIONES = {
     else { datos.tarjetas = datos.tarjetas.filter((x) => x !== t); datos.movimientos = datos.movimientos.filter((m) => m.tarjeta !== t.id); }
     elegida = 0; guardar(); cerrar(); pintar(); toast(usada ? 'Tarjeta archivada' : 'Tarjeta quitada');
   },
+  cuadro: (b) => { const n = Number(b.dataset.n); if (datos.ahorro.some((x) => x.n === n)) cocoNiega(n); else { guardarCoco(); hojaCuadro(n); } },
+  'quitar-cuadro': (b) => { const x = datos.ahorro.find((y) => y.n === Number(b.dataset.n)); quitarCuadro(x.n); toast(`Quité la tache del ${x.n}`, () => { datos.ahorro.push(x); guardar(); pintar(); }); },
+  'otra-sugerencia': () => { sugerencia++; $('sugerencia').outerHTML = panelSugerencia(estadoAhorro(datos, hoy())); $('sugerencia').classList.add('cambia'); },
+  salto: (b) => document.querySelector(`.bloque[data-i="${b.dataset.i}"]`).scrollIntoView({ block: 'start', behavior: quieto.matches ? 'auto' : 'smooth' }),
+  sonido: (b) => {
+    const si = datos.config.sonido === false; datos.config.sonido = si; guardar();
+    b.setAttribute('aria-pressed', si); b.innerHTML = `${ico(si ? 'sonido' : 'mudo')}${si ? 'Con sonido' : 'Sin sonido'}`;
+    if (si) { prepararAudio(); setTimeout(sonarRayon, 80); }
+  },
   'ver-prestamo': (b) => { abiertos.add(b.dataset.id); irA('prestamos'); },
   'nuevo-prestamo': () => formPrestamo(),
   'editar-prestamo': (b) => formPrestamo(prestamoDe(b.dataset.id)),
@@ -742,7 +903,7 @@ const ACCIONES = {
     toast('Préstamo borrado. Sus pagos siguen en el historial', () => { datos.prestamos.push(p); guardar(); pintar(); });
   },
   cero: () => {
-    if (!confirm('¿Borrar todo y empezar de cero? Se quitan tus movimientos, tarjetas y préstamos de este teléfono.')) return;
+    if (!confirm('¿Borrar todo y empezar de cero? Se quitan tus movimientos, tarjetas, préstamos y ahorro de este teléfono.')) return;
     const previo = datos;
     try { localStorage.setItem(CLAVE_CERO, JSON.stringify(previo)); } catch { return toast('No se pudo: tu teléfono no tiene espacio'); }
     datos = normalizar({ tarjetas: [] }); elegida = 0; vista = 'inicio'; abiertos.clear();

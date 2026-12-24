@@ -161,6 +161,50 @@ main.entra > * { animation: aparecer .42s var(--ease-out) backwards; animation-d
 .muchos { max-height: 156px; overflow-y: auto; overscroll-behavior: contain; padding: 3px; margin: -3px; }
 .zona-cero { padding-top: 16px; border-top: 1px solid var(--borde); display: grid; gap: 10px; }
 
+.apartado { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 8px; font-size: .9rem; font-weight: 600; text-align: left; }
+.hero.ahorro .pista { height: 12px; margin: 14px 0 8px; background: rgba(255, 255, 255, .75); }
+.hero.ahorro .pista i { background: #22a052; }
+.hero.ahorro .pie small, .hero .racha { color: #4b4a40; }
+.hero .racha { display: block; margin-top: 10px; font-weight: 700; }
+.sugerencia { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 12px; align-items: center; }
+.sugerencia img { width: 84px; height: auto; animation: flotar 3.4s ease-in-out infinite; }
+.sugerencia h2 b { color: var(--acento); font-size: 1.5rem; }
+.sugerencia p { margin-top: 3px; color: var(--suave); font-size: .92rem; }
+.sugerencia .botones { grid-column: 1 / -1; margin-top: 10px; }
+.sugerencia.cambia > div { animation: fundir .25s ease; }
+.saltos { display: flex; gap: 8px; margin: -4px -16px 0; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.saltos .btn-sec { background: #fff; white-space: nowrap; min-height: 44px; }
+.bloque { padding: 16px 14px; scroll-margin-top: 12px; }
+.cuadros { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
+.cuadro { position: relative; aspect-ratio: 1; border: 1.5px solid #d3d9e3; border-radius: 11px; background: #fbfcfe; font-size: .88rem; font-weight: 600; transition: transform .14s var(--ease-out), background .3s ease, border-color .3s ease; }
+.cuadro:active { transform: scale(.92); }
+.bloque:not(.visto, .listo) .cuadro { opacity: 0; }
+.bloque.visto .cuadro { animation: brota .34s var(--ease-out) backwards; animation-delay: calc(var(--i) * 13ms); }
+.cuadro.hecho { border-color: #bfe6a0; background: #ecfccb; color: #56614a; }
+.tache { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #dc2626; stroke-width: 3.2; stroke-linecap: round; opacity: .85; pointer-events: none; }
+.marcando .tache path { stroke-dasharray: 1; }
+.por-marcar .tache { visibility: hidden; }
+.cuadro.por-marcar { border-color: var(--acento); background: var(--acento-claro); color: var(--texto); }
+.bloque .cuadro.marcando { animation: apretar .5s var(--ease-out); animation-delay: 0s; }
+.marcando .tache path { animation: rayar .2s cubic-bezier(.77, 0, .175, 1) backwards; }
+.marcando .tache path + path { animation-delay: .27s; }
+.elegido { text-align: center; }
+.elegido strong { display: block; font-size: 2.5rem; line-height: 1.2; }
+.elegido p:not(.nota) { color: var(--suave); }
+.cuadro-grande { justify-self: center; display: grid; place-items: center; width: 112px; height: 112px; border: 3px solid var(--acento); border-radius: 26px; background: var(--acento-claro); font-size: 2.5rem; font-weight: 700; animation: brota .4s var(--rebote) .12s backwards; }
+.coco-sale { position: fixed; z-index: 30; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; gap: 8px; width: min(420px, calc(100% - 28px)); visibility: hidden; pointer-events: none; opacity: 0; transform: translate(-50%, 60px); transition: transform .4s var(--ease-out), opacity .2s ease, visibility 0s .4s; }
+.coco-sale.ver { visibility: visible; pointer-events: auto; opacity: 1; transform: translate(-50%, 0); transition-delay: 0s; }
+.coco-sale img { width: 112px; height: auto; flex: none; order: -1; }
+.coco-sale .burbuja { margin-bottom: 34px; box-shadow: 0 10px 34px rgba(15, 23, 42, .24); }
+.coco-sale b, .coco-sale span { display: block; } .coco-sale b { font-size: 1.05rem; }
+.coco-sale button { min-height: 40px; color: var(--acento); font-weight: 600; font-size: .88rem; }
+.coco-sale.niega.ver img { animation: negar .75s ease-in-out .15s; }
+.coco-sale.fiesta { bottom: 34dvh; flex-direction: column; align-items: center; gap: 0; }
+.coco-sale.fiesta img { width: 170px; order: 1; }
+.coco-sale.fiesta .burbuja { flex: none; align-self: center; margin-bottom: 8px; border-radius: 20px; text-align: center; padding: 14px 22px; }
+.coco-sale.fiesta b { font-size: 1.4rem; color: var(--acento); }
+.coco-sale.fiesta.ver img { animation: festejo 1.1s var(--ease-out) .1s 2; }
+
 .mes-nav { display: flex; align-items: center; justify-content: space-between; }
 .mes-nav button { width: 44px; height: 44px; border-radius: 14px; background: #fff; font-size: 1.4rem; box-shadow: var(--sombra); }
 .mes-nav button:disabled { opacity: .4; }
@@ -237,6 +281,11 @@ form .botones { margin-top: 0; }
 .splash-burbuja { position: absolute; left: 50%; top: -24%; z-index: 1; margin-left: -80px; width: 160px; text-align: center; padding: 10px 8px; border-radius: 18px 18px 18px 4px; background: #fff; color: var(--acento); font-size: 1.25rem; font-weight: 800; box-shadow: var(--sombra); animation: burbuja .4s var(--rebote) .75s both; }
 
 @keyframes aparecer { from { opacity: 0; transform: translateY(16px); } }
+@keyframes brota { from { opacity: 0; transform: scale(.7); } }
+@keyframes rayar { from { stroke-dashoffset: 1; } }
+@keyframes apretar { 30% { transform: scale(.9); } 65% { transform: scale(1.12); } }
+@keyframes negar { 20%, 60% { transform: translateX(-9px) rotate(-10deg); } 40%, 80% { transform: translateX(9px) rotate(10deg); } }
+@keyframes festejo { 30% { transform: translateY(-34px) rotate(-10deg); } 55% { transform: scale(1.08, .92); } 75% { transform: translateY(-12px) rotate(8deg); } }
 @keyframes fundir { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: scale(.95); } }
 @keyframes flotar { 50% { transform: translateY(-5px) rotate(3deg); } }

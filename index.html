@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Coco Finanzas">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <div id="splash" class="splash" aria-hidden="true">
@@ -47,7 +47,7 @@
 
   <header class="topbar">
     <div><small id="saludo"></small><h1>Coco <b>Finanzas</b></h1></div>
-    <div class="topbar-der"><button class="icono-btn" data-ir="historial" aria-label="Historial de movimientos"><i data-ico="historial"></i></button><button class="icono-btn" data-accion="ajustes" aria-label="Ajustes y respaldo"><i data-ico="ajustes"></i></button></div>
+    <div class="topbar-der"><button class="icono-btn" data-ir="reportes" aria-label="Reportes"><i data-ico="barras"></i></button><button class="icono-btn" data-ir="historial" aria-label="Historial de movimientos"><i data-ico="historial"></i></button><button class="icono-btn" data-accion="ajustes" aria-label="Ajustes y respaldo"><i data-ico="ajustes"></i></button></div>
   </header>
 
   <main id="contenido"></main>
@@ -58,13 +58,14 @@
     <button class="tab" data-ir="tarjetas"><i data-ico="tarjeta"></i>Tarjetas</button>
     <button class="mas" data-accion="nuevo" aria-label="Agregar movimiento"><i data-ico="mas"></i></button>
     <button class="tab" data-ir="prestamos"><i data-ico="persona"></i>Préstamos</button>
-    <button class="tab" data-ir="reportes"><i data-ico="barras"></i>Reportes</button>
+    <button class="tab" data-ir="ahorro"><i data-ico="ahorro"></i>Ahorro</button>
   </nav>
 
   <dialog id="hoja" class="hoja"><div class="agarradera" aria-hidden="true"></div><div id="hoja-cuerpo"></div></dialog>
   <div id="toast" class="toast" role="status" popover="manual"><span></span><button hidden>Deshacer</button></div>
+  <div id="coco-sale" class="coco-sale" role="status"><div class="burbuja"></div><img src="logo.png" alt="" width="257" height="233"></div>
   <canvas id="confeti" aria-hidden="true"></canvas>
-  <script src="calculos.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="calculos.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
